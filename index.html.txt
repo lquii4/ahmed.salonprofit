@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة أرباح الصالون</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap');
+        body { font-family: 'Tajawal', sans-serif; background-color: #0c0c0e; color: #f3f4f6; }
+        .gold-gradient { background: linear-gradient(135deg, #e5c158 0%, #b8860b 100%); }
+        .gold-text { color: #e5c158; }
+        .gold-border { border-color: #e5c158; }
+        .card-bg { background-color: #16161a; }
+        .input-bg { background-color: #0a0a0c; }
+        .service-btn.selected { border-color: #e5c158; background-color: rgba(229, 193, 88, 0.15); }
+        .badge-gold { background: rgba(229, 193, 88, 0.15); color: #e5c158; border: 1px solid rgba(229, 193, 88, 0.3); }
+    </style>
+</head>
+<body class="p-3 max-w-md mx-auto min-h-screen pb-24 select-none">
+
+    <!-- Header -->
+    <header class="flex justify-between items-center mb-4 pt-2 border-b border-gray-800 pb-3">
+        <div class="flex items-center gap-2">
+            <div class="p-2 card-bg rounded-xl border border-gray-800 text-gold-text text-lg">✂️</div>
+            <div>
+                <h1 class="text-sm font-black text-white">إدارة أرباح الصالون</h1>
+                <p class="text-[10px] text-gray-400">لوحة التحكم المالية والتحليلات</p>
+            </div>
+        </div>
+        <button onclick="openSettings()" class="p-2 card-bg rounded-xl gold-border border text-gold-text text-xs font-bold shadow">⚙️ الإعدادات</button>
+    </header>
+
+    <!-- Tabs -->
+    <div class="grid grid-cols-4 gap-1 card-bg p-1.5 rounded-2xl border border-gray-800 mb-4 text-center text-xs">
+        <button id="tabToday" onclick="switchTab('today')" class="gold-gradient text-black font-black py-2 rounded-xl shadow transition">اليوم</button>
+        <button id="tabWeek" onclick="switchTab('week')" class="text-gray-400 hover:text-white py-2 rounded-xl font-bold transition">الأسبوع</button>
+        <button id="tabMonth" onclick="switchTab('month')" class="text-gray-400 hover:text-white py-2 rounded-xl font-bold transition">الشهر</button>
+        <button id="tabCustom" onclick="switchTab('custom')" class="text-gray-400 hover:text-white py-2 rounded-xl font-bold transition">الكل</button>
+    </div>
+
+    <!-- Main Profit Card -->
+    <div class="card-bg p-4 rounded-2xl border border-gray-800 mb-4 shadow-xl">
+        <div class="flex justify-between items-start mb-2">
+            <div>
+                <span id="cardTitle" class="text-xs text-gray-400 block font-medium">صافي الربح لهذا اليوم</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <h2 id="netProfit" class="text-3xl font-black text-white">0</h2>
+                    <span class="text-xs text-gray-400">ر.ق</span>
+                </div>
+            </div>
+            <div class="p-2.5 input-bg rounded-xl border border-gray-800 text-gold-text text-xl">📊</div>
+        </div>
+        <div class="text-[11px] text-gray-400 pt-2 border-t border-gray-800/60 flex justify-between items-center">
+            <span>إجمالي الفترة: <strong id="addedProfit" class="text-white">0</strong> ر.ق</span>
+            <span id="profitMarginBadge" class="text-[10px] text-gold-text font-bold">هامش الربح 0.0%</span>
+        </div>
+    </div>
+
+    <!-- 2x2 Detailed Stats Grid -->
+    <div class="grid grid-cols-2 gap-2 mb-4">
+        <div class="card-bg p-3 rounded-2xl border border-gray-800">
+            <div class="flex justify-between items-center text-[11px] text-gray-400 mb-1">
+                <span>الإيرادات</span>
+                <span class="text-green-400 font-bold text-[10px]">↗ نمو</span>
+            </div>
+            <div class="text-lg font-black text-white"><span id="totalRevenue">0</span> <span class="text-xs text-gray-500">ر.ق</span></div>
+        </div>
+        <div class="card-bg p-3 rounded-2xl border border-gray-800">
+            <div class="flex justify-between items-center text-[11px] text-gray-400 mb-1">
+                <span>المصروفات</span>
+                <span class="text-red-400 font-bold text-[10px]">↘ مصاريف</span>
+            </div>
+            <div class="text-lg font-black text-white"><span id="totalExpenses">0</span> <span class="text-xs text-gray-500">ر.ق</span></div>
+        </div>
+        <div class="card-bg p-3 rounded-2xl border border-gray-800">
+            <div class="flex justify-between items-center text-[11px] text-gray-400 mb-1">
+                <span>الخدمات المنجزة</span>
+                <span class="text-gold-text font-bold text-[10px]">عدد</span>
+            </div>
+            <div id="totalServicesCount" class="text-lg font-black text-white">0</div>
+        </div>
+        <div class="card-bg p-3 rounded-2xl border border-gray-800">
+            <div class="flex justify-between items-center text-[11px] text-gray-400 mb-1">
+                <span>هامش الربح</span>
+                <span class="text-green-400 font-bold text-[10px]">%</span>
+            </div>
+            <div id="profitMargin" class="text-lg font-black gold-text">0.0%</div>
+        </div>
+    </div>
+
+    <!-- Services Selection Grid (Multi-Select) -->
+    <div class="card-bg p-4 rounded-2xl border border-gray-800 mb-4 shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-xs text-gray-300">إضافة خدمة بلمسة واحدة (تحديد متعدد)</h3>
+            <span id="selectedCountBadge" class="text-[10px] text-gold-text font-bold">محدد: 0</span>
+        </div>
+        
+        <div id="servicesGrid" class="grid grid-cols-2 gap-2 mb-3"></div>
+
+        <button id="addSelectedBtn" onclick="submitSelectedServices()" disabled class="w-full bg-gray-800 text-gray-500 font-black py-3 rounded-xl shadow-lg text-xs mb-3 transition">
+            ➕ تمت الإضافة (0 ر.ق)
+        </button>
+
+        <button onclick="addCustomTransaction()" class="w-full border border-gray-700 hover:border-gold-border text-gray-200 font-bold py-2.5 rounded-xl text-xs mb-4">➕ إضافة إيراد / خدمة مخصصة</button>
+
+        <!-- Expenses Section -->
+        <div class="pt-3 border-t border-gray-800">
+            <h3 class="font-bold text-xs mb-2 text-red-400">مصروف سريع</h3>
+            <div class="grid grid-cols-4 gap-2 mb-2.5">
+                <button onclick="addExpense(25)" class="input-bg border border-gray-800 hover:border-red-500/50 py-2 rounded-xl text-xs font-bold text-white transition">- 25</button>
+                <button onclick="addExpense(50)" class="input-bg border border-gray-800 hover:border-red-500/50 py-2 rounded-xl text-xs font-bold text-white transition">- 50</button>
+                <button onclick="addExpense(100)" class="input-bg border border-gray-800 hover:border-red-500/50 py-2 rounded-xl text-xs font-bold text-white transition">- 100</button>
+                <button onclick="addExpense(200)" class="input-bg border border-gray-800 hover:border-red-500/50 py-2 rounded-xl text-xs font-bold text-white transition">- 200</button>
+            </div>
+            <button onclick="addCustomExpense()" class="w-full border border-red-900/50 bg-red-950/20 hover:border-red-500/60 text-red-300 font-bold py-2.5 rounded-xl text-xs transition">➖ إضافة مصروف مخصص (كتابة يدوية)</button>
+        </div>
+    </div>
+
+    <!-- Chart 1: Daily Trend -->
+    <div class="card-bg p-4 rounded-2xl border border-gray-800 mb-4 shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-xs text-white">📈 اتجاه الأرباح والتطور (آخر 7 أيام)</h3>
+        </div>
+        <div class="w-full h-44"><canvas id="dailyTrendChart"></canvas></div>
+    </div>
+
+    <!-- Chart 2: Weekdays Comparison & Best Day -->
+    <div class="card-bg p-4 rounded-2xl border border-gray-800 mb-4 shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-xs text-white">📅 مقارنة أيام الأسبوع</h3>
+            <span id="bestDayBadge" class="badge-gold text-[10px] px-2 py-0.5 rounded-full font-bold">👑 أكثر يوم زباين: جاري الحساب...</span>
+        </div>
+        <div class="w-full h-40"><canvas id="weekDaysChart"></canvas></div>
+    </div>
+
+    <!-- Top Services Breakdown -->
+    <div class="card-bg p-4 rounded-2xl border border-gray-800 mb-4 shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-xs text-white">🏆 الخدمات الأكثر طلباً للفترة</h3>
+        </div>
+        <div id="topServicesList" class="space-y-3"></div>
+    </div>
+
+    <!-- Transactions History -->
+    <div class="card-bg p-4 rounded-2xl border border-gray-800 shadow-xl mb-4">
+        <div class="flex justify-between items-center mb-3">
+            <h3 id="historyTitle" class="font-bold text-xs text-gray-300">سجل عمليات اليوم</h3>
+            <button onclick="clearHistory()" class="text-[11px] text-red-400 underline">مسح السجل</button>
+        </div>
+        <div id="transactionsList" class="space-y-2 text-xs max-h-40 overflow-y-auto pr-1">
+            <p class="text-gray-500 text-center py-4">لا توجد عمليات مسجلة</p>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="card-bg border gold-border w-full max-w-sm rounded-2xl p-4 shadow-2xl">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-bold text-sm gold-text">⚙️ تعديل وإضافة الخدمات</h3>
+                <button onclick="closeSettings()" class="text-gray-400 text-base">✕</button>
+            </div>
+            
+            <div class="mb-3 p-2 input-bg rounded-xl border border-gray-800">
+                <span class="text-[11px] text-gray-400 block mb-1">إضافة خدمة جديدة:</span>
+                <div class="flex gap-1">
+                    <input type="text" id="newServiceName" placeholder="اسم الخدمة" class="bg-black border border-gray-700 rounded p-1.5 text-xs text-white flex-1 outline-none">
+                    <input type="number" id="newServicePrice" placeholder="السعر" class="bg-black border border-gray-700 rounded p-1.5 text-xs text-gold-text w-16 text-center outline-none">
+                    <button onclick="addNewService()" class="gold-gradient text-black font-bold px-3 py-1.5 rounded text-xs">إضافة</button>
+                </div>
+            </div>
+
+            <div id="priceInputs" class="space-y-2.5 mb-4 max-h-48 overflow-y-auto pr-1"></div>
+
+            <div class="flex gap-2 pt-2 border-t border-gray-800">
+                <button onclick="savePrices()" class="flex-1 bg-green-600 text-white font-bold py-2 rounded-xl text-xs">حفظ التغييرات</button>
+                <button onclick="closeSettings()" class="bg-gray-800 text-gray-300 font-bold px-3 py-2 rounded-xl text-xs">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let defaultServices = [
+            { name: "قص شعر", price: 30 },
+            { name: "تدريج", price: 30 },
+            { name: "صبغة الشعر", price: 100 },
+            { name: "تهذيب اللحية", price: 25 },
+            { name: "تنظيف البشرة", price: 120 }
+        ];
+
+        let services = JSON.parse(localStorage.getItem('arabic_salon_services')) || defaultServices;
+        let transactions = JSON.parse(localStorage.getItem('arabic_salon_trans')) || [];
+        let selectedIndices = new Set();
+        let currentTab = 'today';
+        let trendChart, weekChart;
+
+        function init() {
+            renderServicesGrid();
+            initCharts();
+            updateUI();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            ['today', 'week', 'month', 'custom'].forEach(t => {
+                const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+                if(t === tab) {
+                    btn.className = "gold-gradient text-black font-black py-2 rounded-xl shadow transition";
+                } else {
+                    btn.className = "text-gray-400 hover:text-white py-2 rounded-xl font-bold transition";
+                }
+            });
+
+            const titles = {
+                today: "صافي الربح لهذا اليوم",
+                week: "صافي الربح لهذا الأسبوع",
+                month: "صافي الربح لهذا الشهر",
+                custom: "إجمالي صافي الربح"
+            };
+            const historyTitles = {
+                today: "سجل عمليات اليوم",
+                week: "سجل عمليات الأسبوع",
+                month: "سجل عمليات الشهر",
+                custom: "سجل كل العمليات"
+            };
+            document.getElementById('cardTitle').innerText = titles[tab];
+            document.getElementById('historyTitle').innerText = historyTitles[tab];
+            updateUI();
+        }
+
+        function renderServicesGrid() {
+            document.getElementById('servicesGrid').innerHTML = services.map((s, idx) => {
+                const isSelected = selectedIndices.has(idx);
+                return `
+                    <button onclick="toggleServiceSelection(${idx})" class="service-btn ${isSelected ? 'selected' : ''} input-bg border border-gray-800 p-3 rounded-xl text-right transition flex flex-col justify-between relative">
+                        <div class="flex justify-between items-center w-full">
+                            <span class="text-xs font-bold text-gray-200">${s.name}</span>
+                            <span class="text-xs text-gold-text">${isSelected ? '✓' : ''}</span>
+                        </div>
+                        <span class="text-xs gold-text mt-1 font-black">${s.price} ر.ق</span>
+                    </button>
+                `;
+            }).join('');
+            updateSelectedSummary();
+        }
+
+        function toggleServiceSelection(index) {
+            if (selectedIndices.has(index)) {
+                selectedIndices.delete(index);
+            } else {
+                selectedIndices.add(index);
+            }
+            renderServicesGrid();
+        }
+
+        function updateSelectedSummary() {
+            const btn = document.getElementById('addSelectedBtn');
+            const badge = document.getElementById('selectedCountBadge');
+            
+            let total = 0;
+            selectedIndices.forEach(idx => {
+                total += services[idx].price;
+            });
+
+            badge.innerText = `محدد: ${selectedIndices.size}`;
+
+            if (selectedIndices.size > 0) {
+                btn.disabled = false;
+                btn.className = "w-full gold-gradient text-black font-black py-3 rounded-xl shadow-lg text-xs mb-3 cursor-pointer active:scale-95 transition";
+                btn.innerText = `➕ تمت الإضافة (${selectedIndices.size} خدمات • ${total} ر.ق)`;
+            } else {
+                btn.disabled = true;
+                btn.className = "w-full bg-gray-800 text-gray-500 font-black py-3 rounded-xl shadow-lg text-xs mb-3 transition";
+                btn.innerText = `➕ تمت الإضافة (0 ر.ق)`;
+            }
+        }
+
+        function submitSelectedServices() {
+            if (selectedIndices.size === 0) return;
+            
+            const now = new Date();
+            const time = now.toLocaleTimeString('ar-QA', { hour: '2-digit', minute: '2-digit' });
+            selectedIndices.forEach(idx => {
+                const s = services[idx];
+                transactions.unshift({ type: 'revenue', name: s.name, price: s.price, time: time, timestamp: now.getTime() });
+            });
+
+            selectedIndices.clear();
+            saveAndRefresh();
+            renderServicesGrid();
+        }
+
+        function addExpense(amount) {
+            const now = new Date();
+            const time = now.toLocaleTimeString('ar-QA', { hour: '2-digit', minute: '2-digit' });
+            transactions.unshift({ type: 'expense', name: 'مصروف سريع', price: amount, time: time, timestamp: now.getTime() });
+            saveAndRefresh();
+        }
+
+        function addCustomExpense() {
+            const name = prompt("سبب المصروف (مثلاً: أدوات حلاقة، فاتورة، إيجار):");
+            if (!name || !name.trim()) return;
+            const price = parseFloat(prompt("مبلغ المصروف (ر.ق):"));
+            if (isNaN(price) || price <= 0) return;
+            const now = new Date();
+            const time = now.toLocaleTimeString('ar-QA', { hour: '2-digit', minute: '2-digit' });
+            transactions.unshift({ type: 'expense', name: name.trim(), price: price, time: time, timestamp: now.getTime() });
+            saveAndRefresh();
+        }
+
+        function addCustomTransaction() {
+            const name = prompt("اسم الخدمة أو الوصف:");
+            if (!name || !name.trim()) return;
+            const price = parseFloat(prompt("المبلغ (ر.ق):"));
+            if (isNaN(price) || price <= 0) return;
+            const now = new Date();
+            const time = now.toLocaleTimeString('ar-QA', { hour: '2-digit', minute: '2-digit' });
+            transactions.unshift({ type: 'revenue', name: name.trim(), price: price, time: time, timestamp: now.getTime() });
+            saveAndRefresh();
+        }
+
+        function clearHistory() {
+            if (confirm("هل أنت متأكد من مسح السجل؟")) { transactions = []; saveAndRefresh(); }
+        }
+
+        function saveAndRefresh() {
+            localStorage.setItem('arabic_salon_trans', JSON.stringify(transactions));
+            updateUI();
+            updateChartsData();
+        }
+
+        function getFilteredTransactions() {
+            const now = new Date();
+            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            
+            if (currentTab === 'today') {
+                return transactions.filter(t => (t.timestamp || now.getTime()) >= todayStart);
+            } else if (currentTab === 'week') {
+                const weekStart = todayStart - (7 * 24 * 60 * 60 * 1000);
+                return transactions.filter(t => (t.timestamp || now.getTime()) >= weekStart);
+            } else if (currentTab === 'month') {
+                const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+                return transactions.filter(t => (t.timestamp || now.getTime()) >= monthStart);
+            }
+            return transactions;
+        }
+
+        function updateUI() {
+            const filteredTrans = getFilteredTransactions();
+            const rev = filteredTrans.filter(t => t.type === 'revenue').reduce((s, t) => s + t.price, 0);
+            const exp = filteredTrans.filter(t => t.type === 'expense').reduce((s, t) => s + t.price, 0);
+            const net = rev - exp;
+            const count = filteredTrans.filter(t => t.type === 'revenue').length;
+            const margin = rev > 0 ? ((net / rev) * 100).toFixed(1) : '0.0';
+
+            document.getElementById('netProfit').innerText = net.toLocaleString();
+            document.getElementById('addedProfit').innerText = net.toLocaleString();
+            document.getElementById('totalRevenue').innerText = rev.toLocaleString();
+            document.getElementById('totalExpenses').innerText = exp.toLocaleString();
+            document.getElementById('totalServicesCount').innerText = count;
+            document.getElementById('profitMargin').innerText = margin + '%';
+            document.getElementById('profitMarginBadge').innerText = `هامش الربح ${margin}%`;
+
+            const list = document.getElementById('transactionsList');
+            if (filteredTrans.length === 0) {
+                list.innerHTML = `<p class="text-gray-500 text-center py-4">لا توجد عمليات مسجلة في هذه الفترة</p>`;
+            } else {
+                list.innerHTML = filteredTrans.map(t => `
+                    <div class="flex justify-between items-center input-bg p-2.5 rounded-xl border border-gray-800">
+                        <div>
+                            <span class="font-bold block text-gray-200">${t.name}</span>
+                            <span class="text-[10px] text-gray-500">${t.time}</span>
+                        </div>
+                        <span class="${t.type === 'revenue' ? 'text-green-400' : 'text-red-400'} font-bold">
+                            ${t.type === 'revenue' ? '+' : '-'}${t.price} ر.ق
+                        </span>
+                    </div>
+                `).join('');
+            }
+
+            renderTopServices(filteredTrans, count);
+        }
+
+        function renderTopServices(filteredTrans, totalCount) {
+            let counts = {};
+            let revenues = {};
+            services.forEach(s => { counts[s.name] = 0; revenues[s.name] = 0; });
+            filteredTrans.filter(t => t.type === 'revenue').forEach(t => {
+                counts[t.name] = (counts[t.name] || 0) + 1;
+                revenues[t.name] = (revenues[t.name] || 0) + t.price;
+            });
+
+            let listData = services.map(s => ({
+                name: s.name,
+                count: counts[s.name] || 0,
+                revenue: revenues[s.name] || 0,
+                percent: totalCount > 0 ? Math.round(((counts[s.name] || 0) / totalCount) * 100) : 0
+            })).sort((a, b) => b.count - a.count);
+
+            document.getElementById('topServicesList').innerHTML = listData.map((item, index) => `
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-yellow-950/65 text-gold-text text-[10px] font-black flex items-center justify-center border border-yellow-800/40">${index + 1}</span>
+                            <span class="font-bold text-white">${item.name}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-bold gold-text">${item.percent}%</span>
+                            <span class="text-[10px] text-gray-400 block">${item.count} عملية • ${item.revenue} ر.ق</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-2 bg-gray-900 rounded-full overflow-hidden">
+                        <div class="h-full gold-gradient rounded-full transition-all duration-500" style="width: ${item.percent}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function initCharts() {
+            const ctx1 = document.getElementById('dailyTrendChart').getContext('2d');
+            trendChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'صافي الربح (ر.ق)',
+                        data: [],
+                        borderColor: '#e5c158',
+                        backgroundColor: 'rgba(229, 193, 88, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#888', font: { size: 10, family: 'Tajawal' } }, grid: { display: false } },
+                        y: { ticks: { color: '#888', font: { size: 10, family: 'Tajawal' } }, grid: { color: '#1f1f25' } }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('weekDaysChart').getContext('2d');
+            weekChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        backgroundColor: '#222',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#888', font: { size: 10, family: 'Tajawal' } }, grid: { display: false } },
+                        y: { ticks: { color: '#888', font: { size: 10, family: 'Tajawal' } }, grid: { color: '#1f1f25' } }
+                    }
+                }
+            });
+
+            updateChartsData();
+        }
+
+        function updateChartsData() {
+            if (!weekChart || !trendChart) return;
+
+            const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            let dayCounts = [0, 0, 0, 0, 0, 0, 0];
+
+            transactions.filter(t => t.type === 'revenue').forEach(t => {
+                if (t.timestamp) {
+                    let d = new Date(t.timestamp).getDay();
+                    dayCounts[d]++;
+                }
+            });
+
+            let maxCount = Math.max(...dayCounts);
+            let bestDayIndex = dayCounts.indexOf(maxCount);
+            let bestDayName = maxCount > 0 ? dayNames[bestDayIndex] : "لا توجد بيانات بعد";
+            document.getElementById('bestDayBadge').innerText = `👑 أكثر يوم زباين: ${bestDayName} (${maxCount} عملية)`;
+
+            weekChart.data.datasets[0].data = dayCounts;
+            weekChart.data.datasets[0].backgroundColor = dayCounts.map((val, idx) => idx === bestDayIndex && maxCount > 0 ? '#e5c158' : '#222');
+            weekChart.update();
+
+            let last7DaysLabels = [];
+            let last7DaysData = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                let d = new Date();
+                d.setDate(d.getDate() - i);
+                let dayString = d.toLocaleDateString('ar-QA', { weekday: 'short', month: 'numeric', day: 'numeric' });
+                last7DaysLabels.push(dayString);
+
+                let startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+                let endOfDay = startOfDay + (24 * 60 * 60 * 1000);
+
+                let dayRev = transactions.filter(t => t.type === 'revenue' && t.timestamp >= startOfDay && t.timestamp < endOfDay).reduce((sum, t) => sum + t.price, 0);
+                let dayExp = transactions.filter(t => t.type === 'expense' && t.timestamp >= startOfDay && t.timestamp < endOfDay).reduce((sum, t) => sum + t.price, 0);
+                
+                last7DaysData.push(dayRev - dayExp);
+            }
+
+            trendChart.data.labels = last7DaysLabels;
+            trendChart.data.datasets[0].data = last7DaysData;
+            trendChart.update();
+        }
+
+        function openSettings() {
+            renderPriceInputs();
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function renderPriceInputs() {
+            document.getElementById('priceInputs').innerHTML = services.map((s, index) => `
+                <div class="flex justify-between items-center input-bg p-2.5 rounded-xl border border-gray-800">
+                    <input type="text" id="name_${index}" value="${s.name}" class="bg-transparent text-xs font-bold text-gray-200 outline-none w-32">
+                    <div class="flex items-center gap-1">
+                        <input type="number" id="price_${index}" value="${s.price}" class="w-16 bg-black border border-gray-700 rounded p-1 text-center text-gold-text text-xs font-bold">
+                        <span class="text-[10px] text-gray-400">ر.ق</span>
+                        <button onclick="deleteService(${index})" class="text-red-400 text-xs px-1.5 hover:bg-red-950/40 rounded">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addNewService() {
+            const nameInput = document.getElementById('newServiceName');
+            const priceInput = document.getElementById('newServicePrice');
+            const name = nameInput.value.trim();
+            const price = parseFloat(priceInput.value);
+
+            if (!name || isNaN(price) || price < 0) {
+                alert("يرجى إدخال اسم الخدمة والسعر بشكل صحيح");
+                return;
+            }
+
+            services.push({ name: name, price: price });
+            nameInput.value = '';
+            priceInput.value = '';
+            renderPriceInputs();
+        }
+
+        function deleteService(index) {
+            if (services.length <= 1) {
+                alert("يجب أن تبقى خدمة واحدة على الأقل");
+                return;
+            }
+            services.splice(index, 1);
+            selectedIndices.clear();
+            renderPriceInputs();
+        }
+
+        function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+
+        function savePrices() {
+            services.forEach((s, index) => {
+                const nameInput = document.getElementById(`name_${index}`);
+                const priceInput = document.getElementById(`price_${index}`);
+                if (nameInput && priceInput) {
+                    const nameVal = nameInput.value.trim();
+                    const priceVal = parseFloat(priceInput.value);
+                    if (nameVal) s.name = nameVal;
+                    if (!isNaN(priceVal) && priceVal >= 0) s.price = priceVal;
+                }
+            });
+            localStorage.setItem('arabic_salon_services', JSON.stringify(services));
+            selectedIndices.clear();
+            renderServicesGrid();
+            updateUI();
+            closeSettings();
+        }
+
+        init();
+    </script>
+</body>
+</html>
